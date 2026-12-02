@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diário de Treino</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --papel: #efebe1;
+      --folha: #fbf9f4;
+      --tinta: #1b1b1b;
+      --cinza: #77736a;
+      --linha: #d8d2c4;
+      --laranja: #d9480f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--papel);
+      color: var(--tinta);
+      font-family: 'Work Sans', Arial, sans-serif;
+      font-size: 15px;
+    }
+    .topo {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 32px 14px;
+      border-bottom: 3px solid var(--tinta);
+      flex-wrap: wrap;
+    }
+    .topo h1 {
+      margin: 0;
+      font-family: 'Oswald', Impact, sans-serif;
+      font-size: 40px;
+      line-height: 1;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .topo h1 span { color: var(--laranja); }
+    .topo small { display: block; color: var(--cinza); margin-top: 6px; font-size: 13px; }
+    .topo nav { display: flex; gap: 18px; align-items: center; font-size: 13px; }
+    .topo nav a { color: var(--tinta); text-decoration: none; border-bottom: 1px solid var(--tinta); }
+    #status {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      padding: 3px 8px;
+      border: 2px solid var(--cinza);
+      color: var(--cinza);
+      text-transform: uppercase;
+      transform: rotate(-2deg);
+    }
+    #status.on { border-color: #2b8a3e; color: #2b8a3e; }
+    #status.off { border-color: #c92a2a; color: #c92a2a; }
+
+    .pagina {
+      display: grid;
+      grid-template-columns: 300px 1fr 330px;
+      gap: 28px;
+      padding: 26px 32px 40px;
+      align-items: start;
+    }
+    h2 {
+      font-family: 'Oswald', Impact, sans-serif;
+      font-weight: 500;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin: 0 0 14px;
+    }
+    h2 em { font-style: normal; color: var(--cinza); font-size: 13px; margin-left: 6px; }
+
+    /* formulário estilo ficha de papel */
+    form label { display: block; font-size: 12px; text-transform: uppercase; color: var(--cinza); margin-top: 14px; }
+    form input, form textarea {
+      width: 100%;
+      border: 0;
+      border-bottom: 1.5px solid var(--tinta);
+      background: transparent;
+      padding: 6px 2px;
+      font: inherit;
+      outline: none;
+    }
+    form input:focus, form textarea:focus { border-bottom-color: var(--laranja); }
+    form textarea { resize: vertical; }
+    .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .botoes { display: flex; gap: 8px; margin-top: 22px; }
+    button { font: inherit; cursor: pointer; }
+    .salvar {
+      flex: 1;
+      background: var(--tinta);
+      color: var(--folha);
+      border: 0;
+      padding: 11px;
+      font-family: 'Oswald', Impact, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .salvar:hover { background: var(--laranja); }
+    .cancelar { background: none; border: 1.5px solid var(--tinta); padding: 0 14px; }
+
+    /* tabela */
+    .ficha { background: var(--folha); border: 1.5px solid var(--tinta); }
+    .ficha h2 { padding: 12px 14px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--cinza);
+      font-weight: 600;
+      padding: 8px 10px;
+      border-bottom: 1.5px solid var(--tinta);
+    }
+    td { padding: 10px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+    td.num { font-family: 'IBM Plex Mono', monospace; color: var(--cinza); width: 34px; }
+    td .obs { display: block; color: var(--cinza); font-size: 13px; margin-top: 2px; }
+    td.carga { font-family: 'Oswald', Impact, sans-serif; font-size: 18px; white-space: nowrap; }
+    .acoes { white-space: nowrap; text-align: right; }
+    .acoes button { background: none; border: 0; padding: 2px 4px; font-size: 13px; text-decoration: underline; }
+    .acoes .del { color: #c92a2a; }
+    .vazio { color: var(--cinza); text-align: center; padding: 30px; }
+    tr.editando td { background: #fff3e6; }
+
+    /* log em formato de cupom */
+    .cupom {
+      background: #fff;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11.5px;
+      padding: 16px 14px 22px;
+      box-shadow: 0 1px 0 var(--linha);
+      position: relative;
+    }
+    .cupom::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: -8px;
+      height: 8px;
+      background: radial-gradient(circle at 5px 0, #fff 5px, transparent 5.5px) repeat-x;
+      background-size: 10px 8px;
+    }
+    .cupom .cab { text-align: center; border-bottom: 1px dashed var(--tinta); padding-bottom: 8px; margin-bottom: 8px; }
+    .cupom .cab b { font-size: 13px; }
+    #logs { max-height: 62vh; overflow-y: auto; }
+    .reg { border-bottom: 1px dashed var(--linha); padding: 6px 0; word-break: break-word; }
+    .reg .m { font-weight: 600; }
+    .reg .ok { color: #2b8a3e; }
+    .reg .falha { color: #c92a2a; }
+    .reg pre { margin: 3px 0 0; white-space: pre-wrap; color: #555; font: inherit; }
+    .limpar { background: none; border: 0; text-decoration: underline; font-size: 11px; color: var(--cinza); margin-top: 8px; }
+
+    @media (max-width: 1100px) {
+      .pagina { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <div>
+      <h1>Diário <span>de</span> Treino</h1>
+      <small>Registro de séries, repetições e carga &middot; API REST + MongoDB</small>
+    </div>
+    <nav>
+      <span id="status">verificando</span>
+      <a href="/api-docs" target="_blank">Swagger</a>
+      <a href="/api/treinos" target="_blank">JSON</a>
+    </nav>
+  </header>
+
+  <main class="pagina">
+    <section>
+      <h2 id="tituloForm">Novo registro <em>POST</em></h2>
+      <form id="form" autocomplete="off">
+        <input type="hidden" id="id">
+        <label for="aluno">Aluno</label>
+        <input id="aluno" required>
+        <label for="exercicio">Exercício</label>
+        <input id="exercicio" required placeholder="supino reto, agachamento...">
+        <div class="tres">
+          <div><label for="series">Séries</label><input id="series" type="number" min="1" value="3"></div>
+          <div><label for="repeticoes">Reps</label><input id="repeticoes" type="number" min="1" value="10"></div>
+          <div><label for="carga">Kg</label><input id="carga" type="number" min="0" step="0.5" value="0"></div>
+        </div>
+        <label for="data">Data</label>
+        <input id="data" type="date">
+        <label for="observacoes">Observações</label>
+        <textarea id="observacoes" rows="2"></textarea>
+        <div class="botoes">
+          <button type="submit" class="salvar" id="btnSalvar">Salvar</button>
+          <button type="button" class="cancelar" id="btnCancelar" hidden>Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="ficha">
+      <h2>Treinos registrados <em>GET</em></h2>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Data</th><th>Aluno / exercício</th><th>Séries x reps</th><th>Carga</th><th></th></tr>
+        </thead>
+        <tbody id="lista"><tr><td colspan="6" class="vazio">carregando...</td></tr></tbody>
+      </table>
+    </section>
+
+    <aside>
+      <div class="cupom">
+        <div class="cab"><b>LOG DE REQUISIÇÕES</b><br>frontend &rarr; api &rarr; mongodb</div>
+        <div id="logs"></div>
+      </div>
+      <button class="limpar" id="btnLimpar">limpar log</button>
+    </aside>
+  </main>
+
+  <script>
+    const API = '/api/treinos';
+    const $ = (id) => document.getElementById(id);
+
+    function log(metodo, url, status, enviado, resposta) {
+      const div = document.createElement('div');
+      div.className = 'reg';
+      const ok = status >= 200 && status < 300;
+      const hora = new Date().toLocaleTimeString('pt-BR');
+      let texto = `${hora} <span class="m">${metodo}</span> ${url} <span class="${ok ? 'ok' : 'falha'}">${status}</span>`;
+      const detalhes = [];
+      if (enviado) detalhes.push('enviado: ' + JSON.stringify(enviado));
+      if (Array.isArray(resposta)) detalhes.push(`resposta: ${resposta.length} documento(s) da colecao treinos`);
+      else if (resposta !== undefined) detalhes.push('resposta: ' + JSON.stringify(resposta));
+      div.innerHTML = texto;
+      if (detalhes.length) {
+        const pre = document.createElement('pre');
+        pre.textContent = detalhes.join('\n');
+        div.appendChild(pre);
+      }
+      $('logs').prepend(div);
+    }
+
+    async function chamarApi(metodo, url, corpo) {
+      const opcoes = { method: metodo, headers: { 'Content-Type': 'application/json' } };
+      if (corpo) opcoes.body = JSON.stringify(corpo);
+      let resposta;
+      try {
+        resposta = await fetch(url, opcoes);
+      } catch (e) {
+        log(metodo, url, 'sem resposta', corpo);
+        throw new Error('A API não respondeu');
+      }
+      const dados = await resposta.json();
+      log(metodo, url, resposta.status, corpo, dados);
+      if (!resposta.ok) throw new Error(dados.detalhes ? dados.detalhes.join(', ') : dados.erro);
+      return dados;
+    }
+
+    async function verificarStatus() {
+      try {
+        const s = await chamarApi('GET', '/api/status');
+        $('status').textContent = s.mongodb === 'conectado' ? 'api + banco online' : 'banco desconectado';
+        $('status').className = s.mongodb === 'conectado' ? 'on' : 'off';
+      } catch (e) {
+        $('status').textContent = 'api fora do ar';
+        $('status').className = 'off';
+      }
+    }
+
+    function formatarData(iso) {
+      if (!iso) return '-';
+      return new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: '2-digit', month: '2-digit' });
+    }
+
+    async function carregarTreinos() {
+      try {
+        const treinos = await chamarApi('GET', API);
+        const corpo = $('lista');
+        corpo.innerHTML = '';
+        if (!treinos.length) {
+          corpo.innerHTML = '<tr><td colspan="6" class="vazio">Nenhum treino registrado ainda.</td></tr>';
+          return;
+        }
+        treinos.forEach((t, i) => {
+          const tr = document.createElement('tr');
+          tr.dataset.id = t._id;
+          tr.innerHTML = `
+            <td class="num">${String(i + 1).padStart(2, '0')}</td>
+            <td>${formatarData(t.data)}</td>
+            <td><strong></strong><span class="obs"></span></td>
+            <td>${t.series} x ${t.repeticoes}</td>
+            <td class="carga">${t.carga} kg</td>
+            <td class="acoes"><button class="ed">editar</button><button class="del">excluir</button></td>`;
+          tr.querySelector('strong').textContent = t.exercicio;
+          tr.querySelector('.obs').textContent = t.aluno + (t.observacoes ? ' — ' + t.observacoes : '');
+          tr.querySelector('.ed').onclick = () => editar(t, tr);
+          tr.querySelector('.del').onclick = () => excluir(t);
+          corpo.appendChild(tr);
+        });
+      } catch (e) {
+        $('lista').innerHTML = `<tr><td colspan="6" class="vazio">Erro ao carregar: ${e.message}</td></tr>`;
+      }
+    }
+
+    function editar(t, tr) {
+      document.querySelectorAll('tr.editando').forEach((l) => l.classList.remove('editando'));
+      tr.classList.add('editando');
+      $('id').value = t._id;
+      ['aluno', 'exercicio', 'series', 'repeticoes', 'carga', 'observacoes'].forEach((c) => ($(c).value = t[c] ?? ''));
+      $('data').value = t.data ? t.data.substring(0, 10) : '';
+      $('tituloForm').innerHTML = 'Editando registro <em>PUT</em>';
+      $('btnSalvar').textContent = 'Atualizar';
+      $('btnCancelar').hidden = false;
+    }
+
+    function limpar() {
+      $('form').reset();
+      $('id').value = '';
+      $('tituloForm').innerHTML = 'Novo registro <em>POST</em>';
+      $('btnSalvar').textContent = 'Salvar';
+      $('btnCancelar').hidden = true;
+      document.querySelectorAll('tr.editando').forEach((l) => l.classList.remove('editando'));
+    }
+
+    async function excluir(t) {
+      if (!confirm(`Excluir "${t.exercicio}" de ${t.aluno}?`)) return;
+      try {
+        await chamarApi('DELETE', `${API}/${t._id}`);
+        if ($('id').value === t._id) limpar();
+        carregarTreinos();
+      } catch (e) { alert(e.message); }
+    }
+
+    $('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const corpo = {
+        aluno: $('aluno').value,
+        exercicio: $('exercicio').value,
+        series: Number($('series').value),
+        repeticoes: Number($('repeticoes').value),
+        carga: Number($('carga').value),
+        observacoes: $('observacoes').value
+      };
+      if ($('data').value) corpo.data = $('data').value;
+      try {
+        if ($('id').value) await chamarApi('PUT', `${API}/${$('id').value}`, corpo);
+        else await chamarApi('POST', API, corpo);
+        limpar();
+        carregarTreinos();
+      } catch (e) { alert('Não foi possível salvar: ' + e.message); }
+    });
+
+    $('btnCancelar').onclick = limpar;
+    $('btnLimpar').onclick = () => ($('logs').innerHTML = '');
+
+    verificarStatus();
+    carregarTreinos();
+  </script>
+</body>
+</html>
